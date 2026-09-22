@@ -1,0 +1,7 @@
+interface:
+  display_name: "研究汇报 PPT 制作"
+  short_description: "按指定绿色校徽风格制作结构清晰的研究汇报演示文稿"
+  brand_color: "#54814F"
+  default_prompt: "Use $research-ppt-maker to turn my research material into a polished Chinese presentation matching the provided green-header style."
+policy:
+  allow_implicit_invocation: true
