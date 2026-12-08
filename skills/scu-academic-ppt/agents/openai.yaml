@@ -1,0 +1,7 @@
+interface:
+  display_name: "SCU 学术论述与 PPT"
+  short_description: "先完成 Excel 并重新评判论证，再制作六模块科研 PPT，用结果回扣问题并一同交付"
+  brand_color: "#54814F"
+  default_prompt: "请使用 $scu-academic-ppt，先按本 skill 的内容梳理规则完成配套 Excel，讲通背景、问题、现状缺口、研究内容、技术路线、实验设计、结果分析和原问题回答，保留唯一总体目标及逐点对应。重新评判并修正后再组织制作 PPT，关键句和依据直接写入页面；保留六模块及绿色页眉校徽，总体目标放在研究内容第一页，成稿再复核并一同交付 .xlsx 与 .pptx。"
+policy:
+  allow_implicit_invocation: true

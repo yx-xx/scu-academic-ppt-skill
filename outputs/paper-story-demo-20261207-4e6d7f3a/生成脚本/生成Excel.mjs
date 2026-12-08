@@ -1,0 +1,47 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {spawnSync} from 'node:child_process';
+const require=createRequire('/home/pc108/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/runtime.js');
+const {Workbook,SpreadsheetFile}=await import(pathToFileURL(require.resolve('@oai/artifact-tool')).href);
+const out=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const d=JSON.parse(await fs.readFile(path.join(out,'内容依据.json'),'utf8'));
+const wb=Workbook.create();
+const main=wb.worksheets.add('论文梳理'), story=wb.worksheets.add('六部分核心观点');
+const font='Noto Sans CJK SC';
+function base(s,last,rows){s.showGridLines=false; const r=s.getRange('A1:'+last+rows);r.format.font={name:font,size:10,color:'#26352C'};r.format.verticalAlignment='center';r.format.wrapText=true;r.format.rowHeight=22;s.getRange('A:A').format.columnWidth=2.71484375;s.getRange('1:1').format.rowHeight=10;s.getRange('2:2').format.rowHeight=28;s.getRange('3:3').format.rowHeight=21;s.getRange('4:4').format.rowHeight=10;}
+function merged(s,ref,text,opts={}){s.mergeCells(ref);const r=s.getRange(ref);r.values=[[text]];Object.assign(r.format,opts);}
+base(main,'J',15);base(story,'G',17);
+merged(main,'B2:I2','采样式最优运动规划：论文梳理表');main.getRange('B2:I2').format.font={name:font,size:14,bold:true,color:'#345A37'};
+merged(main,'B3:I3','论文梳理');
+merged(main,'B5:I5',d.source.title+' · Karaman & Frazzoli · arXiv:1105.1186v1（2011-05-05）');main.getRange('5:5').format.rowHeight=28;
+merged(main,'B6:I6','三个研究点按研究对象重组为 P1 PRM*、P2 RRG、P3 RRT*；这一划分用于论述梳理。研究目标为三点共有。');main.getRange('6:6').format.rowHeight=32;
+main.getRange('B7:I7').values=[d.headers];main.getRange('B7:I7').format.fill='#E9EEE9';main.getRange('B7:I7').format.font={name:font,size:10,bold:true,color:'#345A37'};main.getRange('B7:I7').format.horizontalAlignment='center';main.getRange('7:7').format.rowHeight=38;
+main.getRange('B8:I10').values=d.points.map(p=>[p.id+'\n'+p.name,p.problem,p.prior,null,p.content,p.route,p.experiment+'\n依据：'+p.refs,p.innovation]);
+merged(main,'E8:E10',d.goal);main.getRange('E8:E10').format.fill='#EEF4EC';
+const widths=[10,31,33,28,30,34,38,33];widths.forEach((w,i)=>main.getRange(String.fromCharCode(66+i)+':'+String.fromCharCode(66+i)).format.columnWidth=w);
+main.getRange('8:10').format.rowHeight=110;
+main.getRange('B8:B10').format.font={name:font,size:10,bold:true,color:'#345A37'};main.getRange('B8:B10').format.horizontalAlignment='center';
+for(let row=8;row<=10;row++)main.getRange('B'+row+':I'+row).format.borders={bottom:{style:'thin',color:'#C9D3C9'}};
+main.getRange('B12:D12').values=[['原文来源',null,null]];merged(main,'C12:I12',d.source.url);main.getRange('C12:I12').format.font={name:font,size:10,color:'#0563C1',underline:'single'};
+merged(main,'B13:I13','证据说明：引用原论文的定理与数值结果，未重新运行运动规划实验。RRG 的主要支撑为理论证明；不将 RRT* 曲线替代为 RRG 独立实测。');main.getRange('13:13').format.rowHeight=34;
+merged(main,'B14:I14','结论边界：渐近最优不等于有限样本必然最优；保证依赖鲁棒可行性、采样、代价函数与连接阈值等条件，具体见原文定理。');main.getRange('14:14').format.rowHeight=34;
+main.freezePanes.freezeRows(7);main.freezePanes.freezeColumns(2);
+merged(story,'B2:F2','六部分核心观点与 PPT 展开');story.getRange('B2:F2').format.font={name:font,size:14,bold:true,color:'#345A37'};merged(story,'B3:F3','六部分核心观点');
+merged(story,'B5:F5','Excel 保留详细分类；PPT 在固定六部分内补足概念、机制和证据解释，核心主张保持一致。');story.getRange('5:5').format.rowHeight=32;
+merged(story,'B6:B6','总体研究目标');merged(story,'C6:F6','');story.getRange('C6').formulas=[["='论文梳理'!E8"]];story.getRange('6:6').format.rowHeight=58;story.getRange('B6:F6').format.fill='#EEF4EC';
+story.getRange('B8:F8').values=[['PPT 固定部分','最核心的观点','需要详细补充什么','Excel 对应内容','PPT 页码']];story.getRange('B8:F8').format.fill='#E9EEE9';story.getRange('B8:F8').format.font={name:font,size:10,bold:true,color:'#345A37'};story.getRange('B8:F8').format.horizontalAlignment='center';story.getRange('8:8').format.rowHeight=34;
+story.getRange('B9:F14').values=d.modules.map(m=>[m.name,m.claim,m.detail,m.excel,m.pages]);story.getRange('9:14').format.rowHeight=66;
+[16,44,64,36,12].forEach((w,i)=>story.getRange(String.fromCharCode(66+i)+':'+String.fromCharCode(66+i)).format.columnWidth=w);
+for(let row=9;row<=14;row++)story.getRange('B'+row+':F'+row).format.borders={bottom:{style:'thin',color:'#D6DDD6'}};
+merged(story,'B16:F16','页码包含封面：第 6 页为“研究内容”的第一页，先呈现唯一总体目标；结果、分析和整体目标评估位于“实验设计”。');story.getRange('16:16').format.rowHeight=34;
+story.freezePanes.freezeRows(8);story.freezePanes.freezeColumns(2);
+main.getRange('B2:I2').format.borders={bottom:{style:'thin',color:'#C9D3C9'}};
+story.getRange('B2:F2').format.borders={bottom:{style:'thin',color:'#C9D3C9'}};
+wb.recalculate();
+const file=await SpreadsheetFile.exportXlsx(wb);await file.save(path.join(out,'论文梳理与六部分核心观点.xlsx'));
+const finalize=spawnSync('python3',[path.join(out,'生成脚本/设置Excel默认值与来源.py')],{stdio:'inherit'});if(finalize.status!==0)throw new Error('Workbook finalization failed');
+for (const [sheetName,range,name] of [['论文梳理','A1:J14','Excel预览.png'],['六部分核心观点','A1:G16','六部分观点预览.png']]) {const image=await wb.render({sheetName,range,scale:1.25,format:'png'});await fs.writeFile(path.join(out,name),new Uint8Array(await image.arrayBuffer()));}
+await fs.rm(path.join(out,'论文梳理与六部分核心观点.xlsx.inspect.ndjson'),{force:true});
+console.log('EXCEL_EXPORTED');

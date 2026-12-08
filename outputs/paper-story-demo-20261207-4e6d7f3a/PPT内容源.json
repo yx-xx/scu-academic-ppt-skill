@@ -1,0 +1,544 @@
+{
+  "title": "采样式最优运动规划",
+  "subtitle": "一个总体目标，三个研究点的论文论述示范",
+  "presentation_type": "方法介绍",
+  "source": {
+    "title": "Sampling-based Algorithms for Optimal Motion Planning",
+    "authors": "Sertac Karaman; Emilio Frazzoli",
+    "version": "arXiv:1105.1186v1，2011-05-05",
+    "url": "https://arxiv.org/pdf/1105.1186v1"
+  },
+  "overall_goal": "建立兼具渐近最优性与可控计算复杂度的采样式运动规划方法，在批量路网、增量图与增量树中实现这一整体目标。",
+  "research_points": [
+    {
+      "id": "P1",
+      "name": "PRM*",
+      "problem": "现实问题：批量构图得到的可行路径仍可能绕行。\n科学问题：连接规模怎样随样本数变化，才能兼顾渐近最优与构图代价？",
+      "prior": "比较维度是路径代价、连边数量与碰撞检测代价。原文比较多种PRM连接规则：固定k近邻并不自动带来最优保证，更密的连接又增加构图代价。缺口在于连接尺度如何选择。",
+      "content": "研究批量路网中稀疏连接与最优路径覆盖的关系，为三个分支建立连接尺度的共同认识。研究对象是连接规则的性质及代价。",
+      "route": "让邻域半径按(log n/n)^(1/d)缩放，并满足足够大的系数条件。对可行近邻连边，再查询最小代价路径。随样本增加保留改进路径所需的连接机会。",
+      "experiment": "原文定理34支持渐近最优性。图10与固定k近邻sPRM比较最佳路径代价，图11展示2至5维情形。证明回答极限性质，数值曲线展示有限预算表现。",
+      "innovation": "将随样本量变化的连接规则、渐近最优性与连接代价分析结合，落实为PRM*。贡献成立范围依赖原文的鲁棒性、采样与连接阈值条件。",
+      "refs": "§3.2、§4.1–4.3、定理34、图10–11"
+    },
+    {
+      "id": "P2",
+      "name": "RRG",
+      "problem": "现实问题：新样本逐步加入时，路径质量也需要改善。\n科学问题：增量图怎样保留足够连接，使图中的最佳路径代价渐近趋优？",
+      "prior": "RRT能够增量探索空间，但树结构只为每个节点保留一个父节点。可达性保证仍未回答路径代价的极限。原文定理33说明标准RRT在给定假设下并非渐近最优。",
+      "content": "研究逐步构建的图如何支撑路径质量改善，将连接尺度思想落实到增量构图，并分析其最优性与复杂度。",
+      "route": "增量采样和扩展，对满足条件的可行近邻添加连接，保留多条边。需要查询时，在图中寻找起终点之间的最小代价路径。",
+      "experiment": "原文定理36支持渐近最优性，k近邻变体见定理37，复杂度见§4.3。数值实验重点是PRM*与RRT*，不把其曲线当作RRG独立实测。",
+      "innovation": "在增量图中落实适当的邻域连接规则并给出最优性分析，也为理解树结构如何保留路径改进机会提供参照。",
+      "refs": "§3.3、定理33、36–37、§4.3"
+    },
+    {
+      "id": "P3",
+      "name": "RRT*",
+      "problem": "现实问题：先找到的树路径可能绕远，继续采样仍未纠正。\n科学问题：怎样保持树结构，同时更新已有路径代价并获得渐近最优性？",
+      "prior": "标准RRT扩展新节点时，已有节点的父边没有随更低代价连接系统更新。与RRG保留多条边的方式相比，树结构需要通过更新父边来吸收路径改进。",
+      "content": "研究树中到达代价的更新与传播，使增量探索能够改善已有路径，并分析这种改进在什么条件下具有最优保证。",
+      "route": "在可行近邻中，按“到达近邻的代价＋连接代价”择优选父。新节点能降低近邻代价时进行重连，并相应更新后代代价。邻域仍须满足理论条件。",
+      "experiment": "原文定理38支持渐近最优性。图13和图16对照RRT与RRT*，每次20,000迭代、重复500次，观察最佳路径代价均值与方差。图18和图19另比较运行时间。",
+      "innovation": "将代价感知选父、重连与满足条件的邻域规则结合，在树结构下获得渐近最优保证。有限预算表现依赖具体场景与计算条件。",
+      "refs": "§3.4、定理38、§5、图13、16、18–19"
+    }
+  ],
+  "core_claims": [
+    {
+      "name": "研究背景",
+      "claim": "找到可行路径后，路径质量仍需要持续改善。",
+      "detail": "先建立起点、目标、障碍和路径代价的含义。用可行路线的绕行说明研究必要性，再引出对路径质量的要求。",
+      "excel": "研究现状存在的问题：现实问题",
+      "pages": "2"
+    },
+    {
+      "name": "研究问题",
+      "claim": "核心问题是采样规划能否在可控代价下渐近趋优。",
+      "detail": "P1问批量路网的连接尺度，P2问增量图的最优性，P3问树结构中的代价更新。三者共同回答同一个最优规划目标。",
+      "excel": "研究现状存在的问题：科学问题",
+      "pages": "3"
+    },
+    {
+      "name": "研究现状",
+      "claim": "可达性保证仍留下路径最优性与连接代价的缺口。",
+      "detail": "先区分概率完备性和渐近最优性，再按连接规则与计算代价比较PRM变体、RRT和更密连接方式，明确突破角度。",
+      "excel": "研究现状",
+      "pages": "4–5"
+    },
+    {
+      "name": "研究内容",
+      "claim": "一个总体目标由批量路网、增量图和增量树共同支撑。",
+      "detail": "第一页先给唯一总体目标，再说明P1、P2、P3研究什么、相互有什么联系及各自贡献。",
+      "excel": "研究目标＋研究内容＋可能的创新点",
+      "pages": "6"
+    },
+    {
+      "name": "技术路线",
+      "claim": "适当的邻域连接保留改进机会，代价更新让树吸收改进。",
+      "detail": "先解释共同的连接尺度，再分别展开PRM*、RRG与RRT*。补充图结构、输入输出，以及选父和重连为什么降低已有路径代价。",
+      "excel": "技术路线",
+      "pages": "7–10"
+    },
+    {
+      "name": "实验设计",
+      "claim": "定理检验极限性质，重复对照观察有限预算的路径质量与成本。",
+      "detail": "逐点匹配主张与证据，呈现原文定理和结果图，解释观测含义，最后评估整体目标及结论边界。",
+      "excel": "实验方案，并回扣各点可能的创新点",
+      "pages": "11–15"
+    }
+  ],
+  "sections": [
+    {
+      "name": "研究背景",
+      "slides": [
+        {
+          "title": "找到可行路径后，路径质量仍需要持续改善",
+          "layout": "bullets",
+          "bullets": [
+            {
+              "label": "研究对象",
+              "text": "给定起点、目标与障碍，在无碰撞路径中尽可能降低路径代价。"
+            },
+            {
+              "label": "现实矛盾",
+              "text": "采样规划能较快找到可行路径，但可行路径仍可能绕行；后续计算应转化为路径质量改善。"
+            }
+          ],
+          "summary": "路径可行性是基础，持续降低路径代价才是本文要推进的能力。",
+          "custom_body": {
+            "kind": "background",
+            "caption": "机制示意；只说明可行路径可能有不同代价。"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§2：路径规划对象与代价定义；左图为本次绘制的示意。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": [
+              "从“找到一条路”与“继续计算能否找到更好的路”的差别引入本文。"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "研究问题",
+      "slides": [
+        {
+          "title": "采样规划能否在可控代价下渐近趋优",
+          "layout": "bullets",
+          "bullets": [
+            {
+              "label": "P1 · PRM*",
+              "text": "批量路网应连接多少近邻，才能兼顾路径质量与构图代价？"
+            },
+            {
+              "label": "P2 · RRG",
+              "text": "逐步构图时，怎样保留通向更低代价路径的连接机会？"
+            },
+            {
+              "label": "P3 · RRT*",
+              "text": "保持树结构时，怎样让新增样本改善已有节点的路径代价？"
+            }
+          ],
+          "summary": "共同判断标准：样本持续增加时，最佳路径代价在条件下趋于最优。",
+          "custom_body": {
+            "kind": "questions"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§1、§3–4；三个问题为依据原文作出的分析性梳理。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "研究现状",
+      "slides": [
+        {
+          "title": "可达性保证仍留下路径最优性的缺口",
+          "layout": "comparison",
+          "columns": [
+            {
+              "title": "概率完备性：能否找到",
+              "bullets": [
+                "若存在鲁棒可行路径，采样增多时找到解的概率趋于 1。",
+                "这不直接说明找到的路径有多接近最优。"
+              ]
+            },
+            {
+              "title": "渐近最优性：能否趋优",
+              "bullets": [
+                "在相应假设下，最佳路径代价随样本增多几乎必然趋于最优值。",
+                "保证涉及极限；有限预算下仍需观察代价与波动。"
+              ]
+            }
+          ],
+          "summary": "本文将关注点从可行性推进到路径代价的极限性质。",
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§2、§4：概率完备性与渐近最优性。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        },
+        {
+          "title": "连接规则必须同时解释路径质量与计算代价",
+          "layout": "table",
+          "table": {
+            "headers": [
+              "已有思路",
+              "已具备的能力",
+              "仍需回答的缺口"
+            ],
+            "rows": [
+              [
+                "固定 k 近邻 sPRM",
+                "以有限近邻构建路网",
+                "固定 k 不自动获得渐近最优保证"
+              ],
+              [
+                "标准 RRT",
+                "逐步扩展一棵探索树",
+                "给定假设下非渐近最优（定理 33）"
+              ],
+              [
+                "更密的路网连接",
+                "保留更多候选路线",
+                "连边及碰撞检测负担随之增加"
+              ]
+            ]
+          },
+          "summary": "突破角度：选择有理论依据的连接尺度，并让图或树吸收路径改进。",
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§3、§4.2，尤其定理 33；连接规则与复杂度比较见 §4.3。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "研究内容",
+      "slides": [
+        {
+          "title": "一个总体目标由路网、增量图与增量树共同支撑",
+          "layout": "bullets",
+          "bullets": [
+            {
+              "label": "总体研究目标",
+              "text": "建立兼具渐近最优性与可控计算复杂度的采样式运动规划方法，在批量路网、增量图与增量树中实现这一整体目标。"
+            },
+            {
+              "label": "三个研究点",
+              "text": "P1 PRM* 研究批量连接尺度；P2 RRG 将连接规律用于增量图；P3 RRT* 研究树中路径代价的更新。"
+            }
+          ],
+          "summary": "共同贡献是有条件的最优性与复杂度分析；三个分支并非三个独立论文目标。",
+          "custom_body": {
+            "kind": "goal",
+            "goal": "建立兼具渐近最优性与可控计算复杂度的采样式运动规划方法，在批量路网、增量图与增量树中实现这一整体目标。",
+            "branches": [
+              {
+                "id": "P1 · PRM*",
+                "text": "研究：批量路网的连接尺度。\n贡献：联系稀疏连接与最优覆盖。"
+              },
+              {
+                "id": "P2 · RRG",
+                "text": "研究：增量图的连接保留。\n贡献：给出增量构图的渐近最优性分析。"
+              },
+              {
+                "id": "P3 · RRT*",
+                "text": "研究：树中代价更新与传播。\n贡献：在树结构下获得渐近最优保证。"
+              }
+            ]
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§3–4；三分支划分与总体目标表述为分析性重组。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "技术路线",
+      "slides": [
+        {
+          "title": "邻域连接保留改进机会，代价更新让树吸收改进",
+          "layout": "bullets",
+          "bullets": [
+            "共同尺度：rₙ ∝ (log n / n)^(1/d)，比例系数须满足理论阈值。",
+            "n 为样本数，d 为维度；半径随采样增多而收缩，每点的预期近邻规模仍约为 log n。",
+            "PRM* 与 RRG 保留邻域中的可行边；RRT* 通过择优选父和重连更新树。"
+          ],
+          "summary": "依据：§3、§4。完整保证还依赖鲁棒可行性、采样与代价函数等条件。",
+          "custom_body": {
+            "kind": "radius"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§3.2–3.4、§4；半径与阈值须结合各定理条件阅读。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        },
+        {
+          "title": "P1 · PRM*：按尺度连边，再查询最小代价路径",
+          "layout": "bullets",
+          "bullets": [
+            "批量采样覆盖自由空间；按理论邻域规则寻找近邻。",
+            "仅保留通过碰撞检测的可行连接；在路网中查询最小代价路径。",
+            "研究内容是连接尺度与最优覆盖的关系，连边和查询是实现这项研究的技术路线。"
+          ],
+          "summary": "回应 P1：减少不必要连接，同时保留构成低代价路线的机会（§3.2、定理 34）。",
+          "custom_body": {
+            "kind": "prm"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§3.2、定理 34、§4.3。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        },
+        {
+          "title": "P2 · RRG：逐步加入节点，同时保留有用的图连接",
+          "layout": "bullets",
+          "bullets": [
+            "对随机样本执行扩展，得到可加入自由空间的新节点。",
+            "除扩展边外，还加入满足条件的可行近邻边，保留多条候选路线。",
+            "图中的最小代价路径可利用这些备选连接；这为树结构怎样吸收改进提供参照。"
+          ],
+          "summary": "回应 P2：增量构图仍可保留渐近最优所需的连接结构（§3.3、定理 36）。",
+          "custom_body": {
+            "kind": "rrg"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§3.3、定理 36（k 近邻变体见定理 37）。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        },
+        {
+          "title": "P3 · RRT*：择优选父与重连共同降低路径代价",
+          "layout": "bullets",
+          "bullets": [
+            "选父：比较“到达近邻的代价＋连接代价”，为新节点选较优可行父节点。",
+            "重连：若通过新节点能降低近邻代价，则更新其父边，并同步更新后代代价。",
+            "连接规则仍须满足条件；仅随机采样本身不能解释渐近最优保证。"
+          ],
+          "summary": "回应 P3：树仍为每个节点保留一个父节点，但已有路径可以被更新（§3.4）。",
+          "custom_body": {
+            "kind": "rewire",
+            "old_cost": "2√10 ≈ 6.32",
+            "new_cost": "√10 + √2 ≈ 4.58",
+            "caption": "机制示意；路径代价由图示几何关系计算，并非原论文实验数据。"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§3.4、定理 38；图示坐标与代价由本次示意几何计算。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": [
+              "先让听众比较经 A 和经 X 到达 V 的两条路径，再解释父边更新为何会影响后代。"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "实验设计",
+      "slides": [
+        {
+          "title": "定理检验极限性质，重复对照观察有限预算表现",
+          "layout": "table",
+          "table": {
+            "headers": [
+              "研究点与主张",
+              "证据与对照",
+              "判定依据"
+            ],
+            "rows": [
+              [
+                "P1 · 连接尺度兼顾质量与代价",
+                "定理 34；图 10–11\nPRM* 对照固定 k 近邻 sPRM",
+                "证明极限最优性；观察相同采样规模下的路径代价"
+              ],
+              [
+                "P2 · 增量图仍能趋优",
+                "定理 36–37；§4.3\n理论与复杂度分析为主",
+                "检查假设、连接规则及成本阶；独立实测证据仍有限"
+              ],
+              [
+                "P3 · 树中更新能持续改善路径",
+                "定理 38；图 13/16/18/19\nRRT* 对照 RRT",
+                "观察最佳路径代价均值、方差与运行时间"
+              ]
+            ]
+          },
+          "summary": "本次整理使用原文证据；未重新运行运动规划实验，也未补造缺失曲线。",
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§4–5；RRG 的支撑主要是理论，不把 RRT* 曲线作为其独立实测。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        },
+        {
+          "title": "三个分支的最优性与计算代价均有适用条件",
+          "layout": "table",
+          "table": {
+            "headers": [
+              "分支",
+              "原文理论结论",
+              "条件与空间代价（§4.3）"
+            ],
+            "rows": [
+              [
+                "P1 · PRM*\n定理 34",
+                "满足假设和连接阈值时\n具有渐近最优性",
+                "鲁棒性、采样与阈值等假设\n边数 O(n log n)"
+              ],
+              [
+                "P2 · RRG\n定理 36（变体 37）",
+                "增量图在条件下\n具有渐近最优性",
+                "相应假设与近邻规则\n边数 O(n log n)"
+              ],
+              [
+                "P3 · RRT*\n定理 38",
+                "满足条件的择优选父与重连\n使树具有渐近最优性",
+                "相应假设与近邻规则\n边数 O(n)"
+              ]
+            ]
+          },
+          "summary": "证明支持“在给定条件下能够趋优”；有限预算是否更好，需要另看对照结果。",
+          "complexity_note": "§4.3：在固定维度及文中实现假设下，处理代价为 O(n log n · log^d m)，m 为障碍数。",
+          "table_top": 2.55,
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "定理 34、36–38 及 §4.3；n 为采样规模，d 为维度，m 为障碍数。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        },
+        {
+          "title": "P1 · PRM* 在该对照中更接近最优路径代价",
+          "layout": "bullets",
+          "bullets": [
+            "对照：无障碍示例，固定 k 近邻 sPRM（蓝，k=5/7/10/13/15）与 PRM*（红）。",
+            "观察：PRM* 曲线接近归一化最优值 1；固定 k 的多条曲线仍保留代价差距。",
+            "含义：有限预算曲线与连接规则的重要性相符；曲线自身不能代替渐近最优性证明。"
+          ],
+          "custom_body": {
+            "kind": "prm_result",
+            "image": "assets/figure10.png",
+            "caption": "原文图 10。横轴为迭代数（对数尺度），纵轴为归一化代价；查询阶段超过约 4 GB 内存时停止。"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§5、图 10，PDF 第 35 页；原图的坐标、曲线及标签完整保留。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": [
+              "请先看归一化代价 1 的基准位置，再比较固定 k 的曲线与 PRM*；不要把曲线视为极限性质的证明。"
+            ]
+          }
+        },
+        {
+          "title": "P3 · RRT* 的平均代价和跨次波动同时降低",
+          "layout": "bullets",
+          "bullets": [
+            "原文设置：每次 20,000 迭代，重复 500 次；RRT 为红，RRT* 为蓝，最优值为黑虚线。",
+            "观察：RRT* 的平均代价向最优值靠近，方差也下降；同一比较中 RRT 保留明显差距。",
+            "含义：支持该场景下继续计算可改善质量与稳定性；迭代数相同仍不等于运行时间相同。"
+          ],
+          "custom_body": {
+            "kind": "rrt_result",
+            "images": [
+              "assets/figure13a.png",
+              "assets/figure13b.png"
+            ],
+            "caption": "原文图 13(a)(b)；运行时间的另外对照见图 18–19，本页不由迭代曲线推出耗时优势。"
+          },
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§5、图 13(a)(b)，PDF 第 38 页；运行时间另见图 18–19。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": [
+              "把均值和方差放在一起，区分平均质量改善与跨次稳定性改善；时间优势需要另外的对照。"
+            ]
+          }
+        },
+        {
+          "title": "整体目标获得有条件支持，有限预算结论仍有边界",
+          "layout": "comparison",
+          "columns": [
+            {
+              "title": "三个点共同回答了什么",
+              "bullets": [
+                "P1 给出批量路网的连接尺度；P2 将其落实到增量图；P3 让树通过代价更新吸收改进。",
+                "定理 34/36/38 与 §4.3 共同支撑渐近最优性及相应复杂度分析。"
+              ]
+            },
+            {
+              "title": "证据支持到哪里",
+              "bullets": [
+                "PRM* 与 RRT* 的原文曲线展示特定场景下的有限预算改善；RRG 的支撑主要为理论。",
+                "有限样本不保证恰好最优；更复杂约束、实际耗时与场景推广需要单独判断。"
+              ]
+            }
+          ],
+          "summary": "回到总体目标：论文建立了三个有条件保证的采样规划分支，实践收益仍受场景和计算预算约束。",
+          "speaker_notes": {
+            "sources": [
+              "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+              "§4–5；此处综合原文理论与数值证据，并保留适用条件与有限预算边界。",
+              "https://arxiv.org/pdf/1105.1186v1"
+            ],
+            "cues": []
+          }
+        }
+      ]
+    }
+  ],
+  "closing": "欢迎讨论",
+  "cover_notes": {
+    "sources": [
+      "Sampling-based Algorithms for Optimal Motion Planning；Sertac Karaman; Emilio Frazzoli；arXiv:1105.1186v1，2011-05-05",
+      "https://arxiv.org/pdf/1105.1186v1"
+    ],
+    "cues": [
+      "本文讨论在计算成本可控的前提下，采样规划如何从找到可行路径推进到路径质量渐近趋优。"
+    ]
+  }
+}

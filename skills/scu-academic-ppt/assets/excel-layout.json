@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "font": "Noto Sans CJK SC",
+  "body_size": 10,
+  "title_size": 14,
+  "main": {
+    "name": "论文梳理",
+    "title": "论文梳理表",
+    "title_range": "B2:I2",
+    "headers": [
+      "序号",
+      "研究现状存在的问题",
+      "研究现状",
+      "研究目标",
+      "研究内容",
+      "技术路线",
+      "实验方案",
+      "可能的创新点"
+    ],
+    "columns": [
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ],
+    "widths": [
+      10,
+      31,
+      33,
+      28,
+      30,
+      34,
+      38,
+      33
+    ],
+    "header_row": 7,
+    "first_point_row": 8,
+    "default_point_count": 3,
+    "fields": [
+      "id",
+      "problem",
+      "prior",
+      "goal",
+      "content",
+      "route",
+      "experiment",
+      "innovation"
+    ]
+  },
+  "story": {
+    "name": "六部分核心观点",
+    "title": "六部分核心观点与 PPT 展开",
+    "title_range": "B2:F2",
+    "headers": [
+      "PPT 固定部分",
+      "最核心的观点",
+      "需要详细补充什么",
+      "Excel 对应内容",
+      "PPT 页码"
+    ],
+    "columns": [
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+    ],
+    "widths": [
+      16,
+      44,
+      64,
+      36,
+      12
+    ],
+    "header_row": 8,
+    "first_module_row": 9,
+    "modules": [
+      "研究背景",
+      "研究问题",
+      "研究现状",
+      "研究内容",
+      "技术路线",
+      "实验设计"
+    ],
+    "mapping": [
+      "研究现状存在的问题：现实问题",
+      "研究现状存在的问题：科学问题",
+      "研究现状",
+      "研究目标＋研究内容＋可能的创新点",
+      "技术路线",
+      "实验方案，并回扣各点可能的创新点"
+    ]
+  },
+  "style": {
+    "text": "#26352C",
+    "dark": "#345A37",
+    "header": "#E9EEE9",
+    "goal": "#EEF4EC",
+    "rule": "#C9D3C9",
+    "link": "#0563C1",
+    "gutter_width": 2.71484375
+  }
+}
