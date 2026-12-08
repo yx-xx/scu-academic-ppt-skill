@@ -11,7 +11,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 
-from make_ppt import GENERIC_STORY_TITLES, FIXED_MODULES, section_slides, validate_input
+from make_ppt import COVER_TEXT, GENERIC_STORY_TITLES, FIXED_MODULES, section_slides, validate_input
 
 
 EMU_PER_INCH = 914400
@@ -23,9 +23,61 @@ HEADER_GREEN = "54814F"
 def fill_rgb(shape) -> str | None:
     try:
         value = shape.fill.fore_color.rgb
-    except (AttributeError, TypeError):
+    except (AttributeError, TypeError, ValueError):
         return None
     return str(value) if value is not None else None
+
+
+def validate_cover(slide, content_data):
+    errors = []
+    shapes = {shape.name: shape for shape in slide.shapes}
+    if "style:header" in shapes or any(name.startswith("nav:") for name in shapes):
+        errors.append("slide 1: cover must use the vertical green panel without a body header or navigation")
+    fixed = {
+        "cover:side-panel": (10.0, 0, 3.333333, 7.5),
+        "cover:accent": (0.791667, 2.552083, 0.833333, 0.052083),
+    }
+    for name, bounds in fixed.items():
+        shape = shapes.get(name)
+        if shape is None:
+            errors.append(f"slide 1: missing cover component '{name}'")
+            continue
+        actual = (shape.left, shape.top, shape.width, shape.height)
+        if any(abs(value / EMU_PER_INCH - expected) > 0.015 for value, expected in zip(actual, bounds)):
+            errors.append(f"slide 1: incorrect cover geometry for '{name}'")
+        if fill_rgb(shape) != HEADER_GREEN:
+            errors.append(f"slide 1: incorrect cover green for '{name}'")
+    for field in ("title", "subtitle"):
+        shape = shapes.get("cover:" + field)
+        expected = content_data.get(field, "") if content_data else None
+        if shape is None:
+            if field == "title" or expected:
+                errors.append(f"slide 1: missing cover {field}")
+            continue
+        if not shape.has_text_frame or not shape.text.strip():
+            errors.append(f"slide 1: empty cover {field}")
+        elif expected is not None and shape.text != expected:
+            errors.append(f"slide 1: cover {field} does not match source JSON")
+        if shape.left / EMU_PER_INCH < 0.70 or (shape.left + shape.width) / EMU_PER_INCH > 9.65:
+            errors.append(f"slide 1: cover {field} must stay in the left white region")
+        if shape.has_text_frame:
+            for paragraph in shape.text_frame.paragraphs:
+                for run in paragraph.runs:
+                    if not run.text.strip():
+                        continue
+                    try:
+                        color = str(run.font.color.rgb)
+                    except (AttributeError, TypeError, ValueError):
+                        color = None
+                    if color != COVER_TEXT:
+                        errors.append(f"slide 1: cover {field} must use the reference dark green")
+    emblem = shapes.get("style:school-emblem")
+    if emblem is not None:
+        cx = (emblem.left + emblem.width / 2) / EMU_PER_INCH
+        cy = (emblem.top + emblem.height / 2) / EMU_PER_INCH
+        if abs(cx - 11.666667) > 0.015 or abs(cy - 3.645833) > 0.015:
+            errors.append("slide 1: school emblem must be centered in the reference green panel")
+    return errors
 
 
 def parse_args() -> argparse.Namespace:
@@ -96,7 +148,9 @@ def main() -> int:
                     errors.append(f"slide {slide_index}: page number must be in the bottom-right corner")
         elif page_numbers:
             errors.append(f"slide {slide_index}: page numbers require --allow-page-numbers")
-        if not has_header:
+        if slide_index == 1:
+            errors.extend(validate_cover(slide, content_data))
+        elif not has_header:
             errors.append(f"slide {slide_index}: missing green header")
         else:
             header_shape = next(shape for shape in slide.shapes if shape.name == "style:header")

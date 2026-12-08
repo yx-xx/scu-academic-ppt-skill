@@ -6,6 +6,8 @@
 
 Excel 固定生成“论文梳理”和“六部分核心观点”两张表，沿用原八栏及逐点对应，共有目标在三点行中合并。整篇先讲通“研究对象与背景 → 研究问题 → 现状能解决与未解决的部分 → 由缺口引出的研究内容 → 技术路线 → 实验设计 → 实际结果与路线评价 → 回答原问题并评估总体目标”；每行再落实一个研究点的对应论证。Excel 完成后及 PPT 成稿后，按 [重新评判机制](skills/scu-academic-ppt/references/story-review.md) 找出并修正断点，再复核前后联系；格式检查不代替内容推导。第二张表承载核心观点稿；制作 PPT 前页码写“待编排”，成稿后同步实际页码及关键内容，一同交付 `.xlsx` 与 `.pptx`。生成器与成稿检查见 [Excel 固定格式](skills/scu-academic-ppt/references/excel-format.md)。
 
+每次输出默认使用内置标准封面：左侧白底与深绿大标题，短绿线下放研究主题，右侧四分之一为通高绿色竖栏与白色校徽。封面已写入生成器，并保存在 [内置样式模板](skills/scu-academic-ppt/assets/style-template.pptx) 的第一页。
+
 ## 安装
 
 只安装 `scu-academic-ppt` 一个 skill，已内置 Excel 梳理、逻辑重新评判、表格生成和 PPT 制作流程。

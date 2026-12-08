@@ -8,10 +8,10 @@ The generator accepts UTF-8 JSON. Paths are resolved relative to the JSON file. 
 
 | Field | Type | Purpose |
 | --- | --- | --- |
-| `title` | string | Cover title. |
+| `title` | string | Complete editable cover title; a source-backed short paper/method name may be paired with the full topic in `subtitle`. |
 | `subtitle` | string | Optional cover subtitle. |
 | `presenter`, `advisor`, `institution`, `date` | string | Optional cover metadata. |
-| `cover_image` | string | Optional image path. |
+| `cover_image` | string | Only when the user explicitly requests an extra cover picture. It fits in the lower-left area without changing the default white/green split or cropping the picture. |
 | `logo` | string | Optional replacement school-emblem image path; otherwise uses the skill asset. |
 | `navigation` | string[] | Optional; defaults to `["研究背景", "研究问题", "研究现状", "研究内容", "技术路线", "实验设计"]`. When supplied, must equal that exact list. |
 | `section_colors` | object | Optional mapping from section names to low-saturation six-digit hex accent colors. It never changes the green header. |
@@ -25,6 +25,8 @@ The generator accepts UTF-8 JSON. Paths are resolved relative to the JSON file. 
 | `argument` | object | Optional planning object. Any of `why_it_matters`、`question_or_claim`、`what_is_missing`、`what_this_work_does`、`how_it_is_supported`、`what_can_be_concluded` may be recorded as useful; no complete set is required. Not automatically displayed. |
 | `sections` | object[] | Exactly six content sections with the fixed module names and order. |
 | `closing` | string or false | Closing text; defaults to `感谢聆听，敬请指正`. |
+
+The default cover follows the fixed white-left/green-right layout in [SKILL.md](../SKILL.md#默认封面). The generator keeps all title and metadata text editable, fits long titles within the white region, and reports an error when text cannot fit instead of truncating it. Omitted metadata does not produce placeholder names or dates.
 
 Each section uses a unique string `name` and either a non-empty `slides` array or the fields of a single slide directly. An optional section-level `color` overrides `section_colors` for that section. Do not create empty section slides simply to fill the navigator.
 

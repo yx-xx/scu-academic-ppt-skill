@@ -20,6 +20,28 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def find_working_pdftoppm() -> str | None:
+    """Skip incompatible runtime binaries when a working PATH entry exists."""
+    seen = set()
+    for directory in os.get_exec_path():
+        candidate = shutil.which("pdftoppm", path=directory)
+        if not candidate:
+            continue
+        resolved = Path(candidate).resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        try:
+            result = subprocess.run(
+                [candidate, "-v"], text=True, capture_output=True, timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if result.returncode == 0:
+            return candidate
+    return None
+
+
 def main() -> int:
     args = parse_args()
     source = args.presentation.resolve()
@@ -28,9 +50,9 @@ def main() -> int:
         print(f"error: presentation not found: {source}", file=sys.stderr)
         return 2
     office = shutil.which("libreoffice") or shutil.which("soffice")
-    pdftoppm = shutil.which("pdftoppm")
+    pdftoppm = find_working_pdftoppm()
     if not office or not pdftoppm:
-        print("error: rendering requires libreoffice (or soffice) and pdftoppm", file=sys.stderr)
+        print("error: rendering requires libreoffice (or soffice) and a working pdftoppm", file=sys.stderr)
         return 2
     output_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="research-ppt-profile-") as profile:

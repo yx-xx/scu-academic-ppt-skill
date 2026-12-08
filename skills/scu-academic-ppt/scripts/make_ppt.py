@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -12,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
-from PIL import Image
+from PIL import Image, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -36,6 +37,9 @@ LIGHT_GRAY = "F1F2F0"
 WHITE = "FFFFFF"
 BODY_FONT = "Microsoft YaHei"
 TITLE_FONT = "SimHei"
+COVER_FONT = "Noto Sans CJK SC"
+COVER_TEXT = "284234"
+COVER_PANEL_X = 10.0
 EMU_PER_INCH = 914400
 FIXED_MODULES = ("研究背景", "研究问题", "研究现状", "研究内容", "技术路线", "实验设计")
 PRESENTATION_TYPES = ("研究方案", "中期进展", "阶段结果", "学术答辩", "方法介绍")
@@ -68,7 +72,7 @@ SECTION_KEYWORDS = {
 @lru_cache(maxsize=None)
 def resolve_font(preferred: str) -> str:
     font_match = shutil.which("fc-match")
-    if not font_match or preferred not in (BODY_FONT, TITLE_FONT):
+    if not font_match or preferred not in (BODY_FONT, TITLE_FONT, COVER_FONT):
         return preferred
     candidates = (preferred, "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei")
     for candidate in candidates:
@@ -621,60 +625,120 @@ def infer_layout(spec: dict[str, Any]) -> str:
     return "bullets"
 
 
+@lru_cache(maxsize=None)
+def cover_measure_font():
+    """Measure the chosen cover face; Pillow is already a generator dependency."""
+    font_match = shutil.which("fc-match")
+    if font_match:
+        try:
+            result = subprocess.run(
+                [font_match, "--format=%{file}", resolve_font(COVER_FONT) + ":style=Bold"],
+                text=True, capture_output=True, timeout=3, check=False,
+            )
+            if result.returncode == 0 and Path(result.stdout).is_file():
+                return ImageFont.truetype(result.stdout, 1000)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return None
+
+
+def fit_cover_text(text, width, height, sizes, max_lines, field):
+    """Keep complete editable wording within the cover's fixed text regions."""
+    font = cover_measure_font()
+    tokens = [re.findall(r"[A-Za-z0-9_/-]+|.", line) for line in text.split("\n")]
+    for size in sizes:
+        lines, fits = 0, True
+        for paragraph in tokens:
+            used = 0
+            lines += 1
+            for token in paragraph:
+                advance = (font.getlength(token) / 1000 if font else
+                           sum(0.56 if ord(char) < 128 else 1 for char in token)) * size
+                if advance > width * 72:
+                    fits = False
+                    break
+                if used and used + advance > width * 72:
+                    lines += 1
+                    used = 0
+                used += advance
+        if fits and lines <= max_lines and (lines == 1 or lines * size * 1.25 <= height * 72):
+            return size, lines
+    raise ValueError(
+        f"Cover {field} is too long for the fixed layout; use a concise title and "
+        "move the complete descriptive wording into subtitle or the first content slide"
+    )
+
+
 def add_cover(prs: Presentation, data: dict[str, Any], base: Path, logo_path: Path):
+    # Built-in split cover: white left 3/4, full-height green right 1/4.
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     bg = slide.background.fill
     bg.solid()
     bg.fore_color.rgb = rgb(WHITE)
-    add_shape(slide, MSO_SHAPE.RECTANGLE, 0, 0, SLIDE_W, HEADER_H, fill=GREEN, name="style:header")
-    add_logo(slide, logo_path)
-    institution = str(data.get("institution", ""))
-    if institution:
-        add_text(slide, institution, 8.2, 0.32, 4.55, 0.42, size=15, color=WHITE, align=PP_ALIGN.RIGHT)
-    cover_image = data.get("cover_image")
-    if cover_image:
-        image_path = resolve_path(base, cover_image)
-        add_cropped_picture(slide, image_path, 0.72, 2.74, 5.85, 3.88, border=False)
-        title_x, title_w = 6.93, 5.72
-        title_y = 1.72
-        align = PP_ALIGN.LEFT
-    else:
-        title_x, title_w = 1.03, 11.27
-        title_y = 1.62
-        align = PP_ALIGN.CENTER
-        add_shape(slide, MSO_SHAPE.RECTANGLE, 5.22, 3.36, 2.90, 0.055, fill=GREEN)
-    title = str(data.get("title", "研究汇报"))
-    cover_size = 34 if len(title) <= 24 else 29 if len(title) <= 36 else 25
-    add_text(
-        slide,
-        title,
-        title_x,
-        title_y,
-        title_w,
-        1.45,
-        size=cover_size,
-        bold=True,
-        font=TITLE_FONT,
-        align=align,
-        name="cover:title",
+    add_shape(slide, MSO_SHAPE.RECTANGLE, COVER_PANEL_X, 0, SLIDE_W - COVER_PANEL_X, SLIDE_H,
+              fill=GREEN, name="cover:side-panel")
+    with Image.open(logo_path) as image:
+        logo_w, logo_h = image.size
+    scale = min(1.770833 / logo_w, 1.770833 / logo_h)
+    logo_w, logo_h = logo_w * scale, logo_h * scale
+    emblem = slide.shapes.add_picture(
+        str(logo_path), inches(11.666667 - logo_w / 2), inches(3.645833 - logo_h / 2),
+        inches(logo_w), inches(logo_h),
     )
+    emblem.name = "style:school-emblem"
+
+    title = str(data.get("title", "研究汇报"))
+    size, lines = fit_cover_text(title, 8.541667, 1.40, (74, 66, 58, 50, 46, 42, 38, 36), 2, "title")
+    title_box = add_text(
+        slide, title, 0.729167, 1.083333, 8.541667, 1.166667 if lines == 1 else 1.40,
+        size=size, color=COVER_TEXT, bold=True, font=COVER_FONT,
+        valign=MSO_ANCHOR.TOP, margin=0, name="cover:title",
+    )
+    if lines > 1:
+        for paragraph in title_box.text_frame.paragraphs:
+            paragraph.line_spacing = Pt(size * 1.18)
+    add_shape(slide, MSO_SHAPE.RECTANGLE, 0.791667, 2.552083, 0.833333, 0.052083,
+              fill=GREEN, name="cover:accent")
     subtitle = str(data.get("subtitle", ""))
     if subtitle:
-        add_text(slide, subtitle, title_x, 3.48 if not cover_image else 3.30, title_w, 0.55, size=20, color=DARK_GREEN, align=align)
-    meta = []
+        size, lines = fit_cover_text(subtitle, 8.854167, 1.770833, (36, 34, 32, 30, 28), 3, "subtitle")
+        subtitle_box = add_text(
+            slide, subtitle, 0.729167, 2.968750, 8.854167, 1.770833,
+            size=size, color=COVER_TEXT, bold=True, font=COVER_FONT,
+            valign=MSO_ANCHOR.TOP, margin=0, name="cover:subtitle",
+        )
+        if lines > 2:
+            for paragraph in subtitle_box.text_frame.paragraphs:
+                paragraph.line_spacing = Pt(size * 1.18)
+
+    meta = [str(data["institution"])] if data.get("institution") else []
     if data.get("presenter"):
         meta.append(f"汇报人：{data['presenter']}")
     if data.get("advisor"):
         meta.append(f"指导教师：{data['advisor']}")
     if data.get("date"):
         meta.append(str(data["date"]))
+    meta_x, meta_w = 0.729167, 8.854167
+    if data.get("cover_image"):
+        # Only an explicitly requested extra picture occupies the lower left.
+        image_path = resolve_path(base, data["cover_image"])
+        with Image.open(image_path) as image:
+            image_w, image_h = image.size
+        scale = min(3.4 / image_w, 2.0 / image_h)
+        picture = slide.shapes.add_picture(
+            str(image_path), inches(0.729167), inches(4.98),
+            inches(image_w * scale), inches(image_h * scale),
+        )
+        picture.name = "cover:image"
+        meta_x, meta_w = 4.50, 5.08
     if meta:
-        x = 7.10 if cover_image else 7.60
-        y = 4.55 if cover_image else 4.70
-        w = 5.1 if cover_image else 4.7
-        for idx, line in enumerate(meta):
-            tag = add_shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, x, y + idx * 0.62, w, 0.43, fill=PALE_GREEN, line=DARK_GREEN)
-            set_shape_text(tag, line, size=16, align=PP_ALIGN.LEFT)
+        text = "\n".join(meta)
+        fit_cover_text(text, meta_w, 1.55, (16,), 5, "metadata")
+        box = add_text(slide, text, meta_x, 5.60, meta_w, 1.55, size=16,
+                       color=COVER_TEXT, font=COVER_FONT, valign=MSO_ANCHOR.TOP,
+                       margin=0, name="cover:metadata")
+        for paragraph in box.text_frame.paragraphs:
+            paragraph.line_spacing = 1.1
     return slide
 
 
